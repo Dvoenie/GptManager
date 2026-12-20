@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 
 public partial class Manager {
-    enum SwitchIssue { None, Start, Lookup, Missing, Focus, Timeout, Project, Folder, Save, WrongProfile }
+    enum SwitchIssue { None, Start, Lookup, Missing, Focus, Timeout, Project, ProjectAccess, Folder, Save, WrongProfile }
     Account failedProfile;
     SwitchIssue switchIssue;
     bool retryProject;
@@ -21,6 +21,7 @@ public partial class Manager {
             case SwitchIssue.Missing:return Lang.Get("Окно не найдено. Проверьте, запущен ли ChatGPT в трее.");
             case SwitchIssue.Focus:return Lang.Get("Фокус изменился. Выберите окно ChatGPT или повторите переход.");
             case SwitchIssue.Timeout:return Lang.Get("Окно ChatGPT не отвечает. Подождите и повторите переход.");
+            case SwitchIssue.ProjectAccess:return Lang.Get("Windows запретила запуск ChatGPT для передачи ссылки. Проверьте псевдоним chatgpt-desktop.exe.");
             case SwitchIssue.Project:return Lang.Get("Codex не принял ссылку на проект.");
             case SwitchIssue.Folder:return Lang.Get("Папка проекта недоступна. Выберите другую папку в настройках.");
             case SwitchIssue.Save:return Lang.Get("Проверьте доступ на запись в папку менеджера.");

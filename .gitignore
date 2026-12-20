@@ -1,4 +1,5 @@
 /Data/
+/.bm-runtime/
 *.exe
 *.zip
 *.log

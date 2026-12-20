@@ -36,7 +36,7 @@ if ($SmokeTest) {
     foreach ($lang in 'english','russian') {
         $p = Start-Process (Join-Path $work $setup) -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=$lang /DIR=""$target""" -PassThru -WindowStyle Hidden
         if (!$p.WaitForExit(60000) -or $p.ExitCode -ne 0) { throw "Setup failed: $lang" }
-        foreach ($file in 'GptManager.exe','README.txt') {
+        foreach ($file in 'GptManager.exe','README.txt','setup-memory.ps1') {
             if ((Get-FileHash $file).Hash -ne (Get-FileHash (Join-Path $target $file)).Hash) { throw "Mismatch: $file" }
         }
         if ((Get-Content $marker) -ne 'preserve') { throw 'Setup modified user data' }

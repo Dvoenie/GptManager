@@ -40,6 +40,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 [Files]
 Source: "GptManager.exe"; DestDir: "{app}"
 Source: "README.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "setup-memory.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 #ifndef SmokeTest
 [Tasks]

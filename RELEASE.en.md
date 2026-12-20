@@ -1,5 +1,8 @@
 ﻿## What's new in version 3.6.0
 
+- Fixed project links when Windows denies direct execution of ChatGPT. The manager uses the verified profile’s package alias.
+
+- The manager configures a local Basic Memory MCP server and checkpoint instructions for managed profiles. Run setup-memory.ps1 to install dependencies.
 - Shared projects now support an optional Basic Memory note. When switching profiles, the manager keeps the previous window open and asks Codex to read and update the checkpoint in the new draft.
 
 ## What's new in version 3.5.1

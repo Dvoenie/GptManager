@@ -53,7 +53,9 @@ public partial class Manager {
         if(!File.Exists(backup)&&File.Exists(file))File.Copy(file,backup);
         var list=new ProjectList{Items=items,Selected=selected};
         WriteLocal(ProjectFile,new JavaScriptSerializer().Serialize(list));
+        var previous=SelectedProject;
         projects=list;
+        if(previous!=null&&previous!=SelectedProject&&MemoryEnabled(previous))DetachMemory(previous);
     }
     static string ProjectId(string folder){
         // Re-adding a removed folder should recover its local note.

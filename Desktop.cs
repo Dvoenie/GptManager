@@ -83,6 +83,36 @@ public partial class Manager {
         if(link!=null)info.Arguments+=" \""+link+"\"";
         return info;
     }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern int GetPackageFamilyName(IntPtr process,ref uint length,StringBuilder family);
+
+    static string PackageLauncher(string exe,string family){
+        if(!DesktopBinary(exe)||String.IsNullOrEmpty(family))return null;
+        var package=Directory.GetParent(Path.GetDirectoryName(exe)).Name.Split('_');
+        if(package.Length!=5||package[0]!="OpenAI.Codex"||package[4].Length==0||
+           !String.Equals(family,package[0]+"_"+package[4],StringComparison.OrdinalIgnoreCase))return null;
+        return Path.Combine(local,"Microsoft","WindowsApps",family,"chatgpt-desktop.exe");
+    }
+
+    Process RelayProject(Process target,long started,string dir,string link){
+        var exe=target.MainModule.FileName;
+        if(!Focused(target.Id)||!DesktopBinary(exe)||target.StartTime.ToUniversalTime().Ticks!=started||target.HasExited)
+            throw new IOException();
+        try{return Process.Start(ProjectStart(exe,dir,link));}
+        catch(System.ComponentModel.Win32Exception denied){
+            // MSIX can deny direct execution. Never use the global protocol handler
+            // or an unqualified alias: resolve the package of this verified process.
+            if(denied.NativeErrorCode!=5)throw;
+            uint length=128;
+            var family=new StringBuilder((int)length);
+            if(GetPackageFamilyName(target.Handle,ref length,family)!=0)throw;
+            var launcher=PackageLauncher(exe,family.ToString());
+            if(launcher==null||!File.Exists(launcher)||target.HasExited||
+               !ConfirmProfile(target.Id,started,dir)||!Focused(target.Id))throw;
+            return Process.Start(ProjectStart(launcher,dir,link));
+        }
+    }
+
     Process Launch(string dir){
         var exe=DesktopExe();
         try{return Process.Start(ProjectStart(exe,dir,null));}
@@ -242,6 +272,20 @@ public partial class Manager {
             if(ChangedFocus(origin,pid)){failure=SwitchIssue.Focus;throw new OperationCanceledException();}
             if(!accounts.Contains(a)||editing)return;
             bool existing=HasWindow(pid);
+            if(project!=null&&project!=SelectedProject){failure=SwitchIssue.Project;throw new OperationCanceledException();}
+            var memory=SelectedProject;
+            if(memory!=null&&(!MemoryEnabled(memory)||!Directory.Exists(memory.Folder)))memory=null;
+            string memoryWarning=null;
+            try{
+                if(memory!=null&&!File.Exists(MemoryExe))memoryWarning=Lang.Get("Для MCP запустите setup-memory.ps1 в папке менеджера. Пока доступен только Markdown.");
+                bool changed=ConfigureMemory(dir,memoryWarning==null?memory:null,MemoryExe);
+                if(changed&&existing&&memory!=null&&memoryWarning==null)
+                    memoryWarning=Lang.Get("Профиль открыт. Проверьте черновик. Для MCP может потребоваться перезапуск Codex.");
+            }catch(Exception){memoryWarning=Lang.Get("MCP не настроен. Проверьте config.toml и AGENTS.md в профиле. Доступен черновик с файлом.");}
+            if(memory!=null&&link!=null){
+                try{SnapshotMemory(memory);}
+                catch(Exception){memoryWarning=Lang.Get("Не удалось сохранить копию сводки. Проверьте checkpoint.md.");}
+            }
             if(!existing){
                 notice.Text=Lang.Get("Открываем «")+CardName(a)+"»…";
                 // A launcher can return a relay PID. Do not send project data until the target is verified.
@@ -273,19 +317,15 @@ public partial class Manager {
             notice.Text=Lang.Get("Ждём отклика ChatGPT…");
             failure=await WaitForReady(pid);
             if(failure!=SwitchIssue.None)throw new OperationCanceledException();
+            if(project!=null&&project!=SelectedProject){failure=SwitchIssue.Project;throw new OperationCanceledException();}
             if(existing&&repeat){linkSent=true;sentProject=project;}
             if(link!=null&&(!existing||!repeat)){
                 failure=SwitchIssue.Project;
-                // Never fall back to the Windows alias when passing a project draft.
-                using(var target=Process.GetProcessById(pid)){
-                    var exe=target.MainModule.FileName;
-                    if(!DesktopBinary(exe)||target.StartTime.ToUniversalTime().Ticks!=bound.Started||target.HasExited)
-                        throw new IOException();
-                    using(var relay=Process.Start(ProjectStart(exe,dir,link))){
-                        await Task.Delay(350);
-                        if(relay.HasExited&&relay.ExitCode!=0)throw new IOException();
-                        linkSent=true;sentProject=project;
-                    }
+                using(var target=Process.GetProcessById(pid))
+                using(var relay=RelayProject(target,bound.Started,dir,link)){
+                    await Task.Delay(350);
+                    if(relay.HasExited&&relay.ExitCode!=0)throw new IOException();
+                    linkSent=true;sentProject=project;
                 }
                 failure=await WaitForReady(pid);
                 if(failure!=SwitchIssue.None)throw new OperationCanceledException();
@@ -310,9 +350,10 @@ public partial class Manager {
             if(SharedLogin(a)){notice.Text=Lang.Get("Одинаковый вход в нескольких профилях");return;}
             if(left>0){notice.Text=Lang.Get("Профиль открыт. Не удалось закрыть других окон: ")+left;return;}
             if(missing){notice.Text=Lang.Get("Профиль открыт, папка недоступна. Другие окна сохранены.");return;}
+            if(memoryWarning!=null){notice.Text=memoryWarning;return;}
             notice.Text=link==null?Lang.Get("Открыт профиль «")+CardName(a)+"»":Lang.Get("Проверьте папку в Codex · ")+(Private?Lang.Get("Проекты"):ProjectName(project));
         }catch(Exception){
-            ShowFailure(a,failure,automatic,continueProject,timer.ElapsedMilliseconds);
+            ShowFailure(a,failure,automatic,continueProject||failure==SwitchIssue.Project||failure==SwitchIssue.ProjectAccess,timer.ElapsedMilliseconds);
             return;
         }finally{launching=false;}
         int completed=launchGeneration;
@@ -518,6 +559,11 @@ public partial class Manager {
         if(error!=null)throw error;
     }
     async Task TestDesktop(){
+        string packageExe=@"C:\WindowsApps\OpenAI.Codex_1.2.3.4_x64__publisher\app\ChatGPT.exe";
+        Check(PackageLauncher(packageExe,"OpenAI.Codex_publisher")==Path.Combine(local,"Microsoft","WindowsApps","OpenAI.Codex_publisher","chatgpt-desktop.exe"));
+        Check(PackageLauncher(packageExe,"OpenAI.Codex_other")==null);
+        Check(PackageLauncher(packageExe.Replace("ChatGPT.exe","other.exe"),"OpenAI.Codex_publisher")==null);
+        Check(PackageLauncher(packageExe,"")==null);
         Check(DesktopBinary(@"C:\WindowsApps\OpenAI.Codex_test\app\ChatGPT.exe"));
         Check(!DesktopBinary(@"C:\WindowsApps\OpenAI.Codex_test\app\resources\codex.exe"));
         Check(Mask("user@example.org")=="u***@example.org");
