@@ -1,8 +1,11 @@
-﻿## What's new in version 3.6.1
+﻿## What's new in version 3.7.0
 
-- Team can now submit work through Codex App Server after you confirm each run. Review permission requests, interrupt turns, reconcile after a disconnect and keep separate Basic Memory notes.
-- Participants work in separate Git trees and review each other's commits. Integrate approved changes on a local branch. Manual drafts remain available.
-- Choose a profile in the Skills tab and install any of nine bundled skills offline. Existing folders are preserved.
+- Team brings multiple Codex profiles together in one project. Set a goal, collect proposals and edit the plan before starting.
+- Run independent tasks in parallel in separate Git working trees. A different participant reviews each commit. Changes require a fresh review.
+- “Run automatically” sends a task through Codex App Server after you confirm it. Interrupt a turn, check its status after a disconnect or use a manual draft.
+- Approved changes go into a separate integration branch. Inspect the final diff, resolve conflicts and run project checks before merging.
+- The queue survives restarts. Save a separate Basic Memory note for each accepted task.
+- Install any of nine bundled skills offline from the Skills tab. Choose a destination profile and keep existing folders intact.
 - Search, Rules and Pause have visible labels. In shorter windows the switch button appears near the top of each card. Use arrow keys to navigate tabs.
 
 ## What's new in version 3.6.0
