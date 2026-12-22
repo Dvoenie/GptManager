@@ -225,7 +225,7 @@ public partial class Manager {
             if(pid<=0||pid==target||ProfileWindows(pid).Count==0)return true;
             if(!Verified(a,target))return false;
             foreach(var h in ProfileWindows(pid)){
-                if(a.KeepOpen||!Responsive(h,pid)||!Focused(target)||!OwnedBy(h,pid)||!PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero))return false;
+                if(a.KeepOpen||TeamProtected(a)||!Responsive(h,pid)||!Focused(target)||!OwnedBy(h,pid)||!PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero))return false;
             }
             for(int i=0;i<12&&ProfileWindows(pid).Count>0;i++)System.Threading.Thread.Sleep(125);
             return ProfileWindows(pid).Count==0;
@@ -236,7 +236,7 @@ public partial class Manager {
     }
     async Task<int> ClosePreviousWindows(Account current,int pid,bool automatic){
         if(!AllowCleanup(automatic)||!Focused(pid))return 0;
-        var others=accounts.Where(x=>x!=current&&!x.KeepOpen&&!x.Unresponsive&&x.Desktop&&x.DesktopPid>0&&x.DesktopPid!=pid).ToArray();
+        var others=accounts.Where(x=>x!=current&&!x.KeepOpen&&!x.Unresponsive&&x.Desktop&&x.DesktopPid>0&&x.DesktopPid!=pid&&!TeamProtected(x)).ToArray();
         var result=await Task.WhenAll(others.Select(x=>Task.Run(()=>CloseManaged(x,pid))));
         return result.Count(x=>!x);
     }
@@ -247,7 +247,7 @@ public partial class Manager {
     }
     bool launching,polling;
     TextBlock notice=T(Lang.Get("Лимиты Codex обновляются раз в минуту"),13,muted);
-    async void Open(Account a,bool automatic=false,bool continueProject=false){
+    async void Open(Account a,bool automatic=false,bool continueProject=false,string teamLink=null){
         if(editing)return;
         if(launching){notice.Text=Lang.Get("Дождитесь открытия окна ChatGPT");return;}
         if(!accounts.Contains(a))return;
@@ -255,7 +255,7 @@ public partial class Manager {
         var origin=GetForegroundWindow();
         var timer=Stopwatch.StartNew();
         var failure=SwitchIssue.Start;
-        bool repeat=failedProfile==a&&linkSent&&sentProject==SelectedProject;
+        bool repeat=teamLink==null&&failedProfile==a&&linkSent&&sentProject==SelectedProject;
         sentProject=null;linkSent=false;
         launching=true;launchGeneration++;
         failedProfile=null;notice.ToolTip=null;
@@ -264,7 +264,7 @@ public partial class Manager {
         try{
             var project=continueProject||a.Id!=active||external!=null?SelectedProject:null;
             bool missing=project!=null&&!Directory.Exists(project.Folder);
-            string link=project==null||missing?null:ProjectLink(project);
+            string link=teamLink??(project==null||missing?null:ProjectLink(project));
             if(missing&&continueProject){failure=SwitchIssue.Folder;throw new IOException();}
             string dir=Profile(a);
             int pid=await LookupProfile(dir);
@@ -282,7 +282,7 @@ public partial class Manager {
                 if(changed&&existing&&memory!=null&&memoryWarning==null)
                     memoryWarning=Lang.Get("Профиль открыт. Проверьте черновик. Для MCP может потребоваться перезапуск Codex.");
             }catch(Exception){memoryWarning=Lang.Get("MCP не настроен. Проверьте config.toml и AGENTS.md в профиле. Доступен черновик с файлом.");}
-            if(memory!=null&&link!=null){
+            if(memory!=null&&link!=null&&teamLink==null){
                 try{SnapshotMemory(memory);}
                 catch(Exception){memoryWarning=Lang.Get("Не удалось сохранить копию сводки. Проверьте checkpoint.md.");}
             }
@@ -351,8 +351,13 @@ public partial class Manager {
             if(left>0){notice.Text=Lang.Get("Профиль открыт. Не удалось закрыть других окон: ")+left;return;}
             if(missing){notice.Text=Lang.Get("Профиль открыт, папка недоступна. Другие окна сохранены.");return;}
             if(memoryWarning!=null){notice.Text=memoryWarning;return;}
-            notice.Text=link==null?Lang.Get("Открыт профиль «")+CardName(a)+"»":Lang.Get("Проверьте папку в Codex · ")+(Private?Lang.Get("Проекты"):ProjectName(project));
+            notice.Text=teamLink!=null?Lang.Get("Проверьте профиль, папку и черновик в Codex. Отправьте вручную."):
+                link==null?Lang.Get("Открыт профиль «")+CardName(a)+"»":Lang.Get("Проверьте папку в Codex · ")+(Private?Lang.Get("Проекты"):ProjectName(project));
         }catch(Exception){
+            if(teamLink!=null){
+                notice.Text=Reason(failure)+" "+Lang.Get("Откройте «Команда» и скопируйте задание.");
+                return;
+            }
             ShowFailure(a,failure,automatic,continueProject||failure==SwitchIssue.Project||failure==SwitchIssue.ProjectAccess,timer.ElapsedMilliseconds);
             return;
         }finally{launching=false;}
@@ -551,6 +556,7 @@ public partial class Manager {
                     demo.ToggleMini();
                     Check(demo.mini==null);
                     demo.TestSearchKeys();
+                    await demo.TestTeamWindow();
                 }finally{demo.CloseMini();demo.Close();}
             }catch(Exception e){error=e;}
             finally{w.Close();}

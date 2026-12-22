@@ -1,4 +1,11 @@
-﻿## What's new in version 3.6.0
+﻿## What's new in version 3.6.1
+
+- Team can now submit work through Codex App Server after you confirm each run. Review permission requests, interrupt turns, reconcile after a disconnect and keep separate Basic Memory notes.
+- Participants work in separate Git trees and review each other's commits. Integrate approved changes on a local branch. Manual drafts remain available.
+- Choose a profile in the Skills tab and install any of nine bundled skills offline. Existing folders are preserved.
+- Search, Rules and Pause have visible labels. In shorter windows the switch button appears near the top of each card. Use arrow keys to navigate tabs.
+
+## What's new in version 3.6.0
 
 - Fixed project links when Windows denies direct execution of ChatGPT. The manager uses the verified profile’s package alias.
 

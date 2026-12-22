@@ -115,7 +115,7 @@ public partial class Manager {
     static readonly string[] settingNames={"Переключение","Лимиты Codex","Приложение","История","Общие проекты","Обновления","Статистика"};
     static readonly string[] settingIcons={swap,graph,windowsIcon,clock,folderIcon,downloadIcon,"M3 4 V20 H21 M6 14 L11 9 L15 12 L21 5"};
     readonly Border settingsRail=new Border{
-        Width=218,Background=B("#191919"),Padding=new Thickness(14,24,14,0),
+        Width=210,Background=B(sidebar),Padding=new Thickness(12,18,12,0),
         BorderBrush=B(line),BorderThickness=new Thickness(0,0,1,0),Visibility=Visibility.Collapsed
     };
     int section;
@@ -144,7 +144,7 @@ public partial class Manager {
             if(selected)button.Background=B(SelectedTone);
             menu.Children.Add(button);
         }
-        settingsRail.Child=menu;
+        settingsRail.Child=new ScrollViewer{Content=menu,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
         switch(section){
             case 0: SwitchingSettings();break;
             case 1: LimitSettings();break;
@@ -282,7 +282,7 @@ public partial class Manager {
             Rule(),
             Setting(Lang.Get("Закрывать другие окна ChatGPT"),Lang.Get("Только окна менеджера без защиты. Сначала сохраните работу."),CloseOthers,()=>Flip(keepFile)),
             Rule(),
-            Setting(Lang.Get("Беречь задачи при автопереходе"),Lang.Get("Оставлять все окна открытыми. Состояние задач неизвестно."),ProtectAuto,()=>Flip(closeAutoFile))));
+            Setting(Lang.Get("Не закрывать при автопереходе"),Lang.Get("Оставлять все окна открытыми. Состояние задач неизвестно."),ProtectAuto,()=>Flip(closeAutoFile))));
         rows.Children.Add(Gap(T(Lang.Get("Как выбирать следующий профиль"),17,ink,true),0,14,0,8));
         string[] hints={Lang.Get("По наименьшему из остатков"),Lang.Get("Следующий по списку"),Lang.Get("Лимит вернётся раньше"),Lang.Get("Первый доступный в списке"),Lang.Get("Сначала приоритет профиля, затем остатки Codex и ближайший сброс")};
         var choices=new Grid{Margin=new Thickness(-5,-5,-5,-5)};

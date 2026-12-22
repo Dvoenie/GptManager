@@ -115,7 +115,8 @@ public partial class Manager {
             else notice.Text=Lang.Get("Выберите аккаунт на карточке");
         },false,ink,arrow,Lang.Get("Новый чат в выбранной папке"));
         start.IsEnabled=external!=null||accounts.Any(x=>x.Id==active);
-        var bar=Wrap(Row(choose,draft,copy,start),panel,10,new Thickness(6,5,10,5));
+        var team=Btn(Lang.Get("Команда"),()=>ShowTeam(p),false,gold,people);
+        var bar=Wrap(Row(choose,team,draft,copy,start),panel,10,new Thickness(6,5,10,5));
         rows.Children.Add(Gap(bar,0,12));
     }
     void ProjectSettings(){

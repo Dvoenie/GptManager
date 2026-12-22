@@ -79,14 +79,14 @@ public partial class Manager {
         }
     }
     void SearchProfiles(){FindAndSelect(SelectProfile);}
-    void FindAndSelect(Action<Account> select){
-        var d=new Dialog(this,Lang.Get("Найти профиль"));
-        var field=d.Field(Lang.Get("Имя или группа · ↑ ↓ Enter"),searchText);
+    void FindAndSelect(Action<Account> select,bool forSkill=false){
+        var d=new Dialog(this,Lang.Get(forSkill?"Куда установить скиллы":"Найти профиль"));
+        var field=d.Field(Lang.Get("Имя или группа · ↑ ↓ Enter"),forSkill?"":searchText);
         var list=new ListBox{Height=240,Background=B(panel),Foreground=B(ink),FontSize=16,BorderThickness=new Thickness(0)};
         d.body.Children.Add(Gap(list,0,10));
         Account[] matches=null;
         Action fill=()=>{
-            matches=OrderedCards(DisplayAccounts(),field.Text).ToArray();
+            matches=OrderedCards(forSkill?accounts:DisplayAccounts(),field.Text).ToArray();
             list.ItemsSource=matches.Select(GroupLabel).ToArray();
             list.SelectedIndex=matches.Length>0?0:-1;
         };
@@ -102,26 +102,37 @@ public partial class Manager {
             }
         };
         list.MouseDoubleClick+=delegate{pick();};
-        var open=Btn(Lang.Get("Показать"),pick,true);open.IsDefault=true;
-        d.body.Children.Add(Gap(Row(Hint("Ctrl + F"),Btn(Lang.Get("Фильтр"),()=>{searchText=field.Text;balanceFilter=0;d.Close();}),open),0,16));
+        var open=Btn(Lang.Get(forSkill?"Выбрать профиль":"Показать"),pick,true);open.IsDefault=true;
+        var actions=forSkill?Row(Hint(Lang.Get("Выбор не переключает аккаунт.")),open):
+            Row(Hint("Ctrl + F"),Btn(Lang.Get("Фильтр"),()=>{searchText=field.Text;balanceFilter=0;d.Close();}),open);
+        d.body.Children.Add(Gap(actions,0,16));
         editing=true;try{d.ShowDialog();}finally{editing=false;Draw();}
         if(chosen!=null)select(chosen);
     }
-    void QuickTools(){
-        var search=Btn("",SearchProfiles,false,soft,"M16 16 L22 22 M18 10 A8 8 0 1 1 2 10 A8 8 0 1 1 18 10","Ctrl + F",true);
-        var privacy=Btn("",TogglePrivacy,false,Private?gold:muted,"M2 12 Q12 -3 22 12 Q12 27 2 12 M4 3 L20 21",Lang.Get("Скрывать имена и почту"),true);
-        var rules=Btn("",ShowRules,false,soft,bolt,Lang.Get("Правила перехода"),true);
-        var label=T(NextLabel(),13,soft,true);
-        var row=Row(label,rules,search,privacy);
-        foreach(var m in new[]{15,30,60}){
-            var b=Btn(m+Lang.Get(" мин"),()=>PauseFor(m),false,muted,null,Lang.Get("Приостановить переходы"),true);
-            row.Children.Insert(0,b);DockPanel.SetDock(b,Dock.Right);
+    bool showPauses;
+    void QuickTools(Button status){
+        if(status==null){
+            rows.Children.Add(Btn(Lang.Get("Скрывать имена и почту"),TogglePrivacy,false,gold));
+            return;
         }
-        if(Paused){
-            var resume=Btn("▶ "+pausedUntil.ToLocalTime().ToString("HH:mm"),()=>PauseFor(0),false,gold,null,Lang.Get("Возобновить"),true);
-            row.Children.Insert(0,resume);DockPanel.SetDock(resume,Dock.Right);
+        var rules=Btn(Lang.Get("Правила"),ShowRules,false,soft,gear,Lang.Get("Правила перехода"),true);
+        var label=T(NextLabel(),14,ink,true);
+        status.Margin=new Thickness(0);
+        var pause=Paused
+            ?Btn(Lang.Get("Возобновить")+" · "+pausedUntil.ToLocalTime().ToString("HH:mm"),()=>PauseFor(0),false,gold,clock)
+            :Btn(Lang.Get("Пауза"),()=>{showPauses=!showPauses;Draw();},false,showPauses?gold:soft,"M8 5 V19 M16 5 V19",Lang.Get("Приостановить переходы"),true);
+        var summary=new DockPanel();
+        summary.Children.Add(status);
+        summary.Children.Add(Gap(new Border{Width=1,Height=18,Background=B("#46484B")},8,0,15));
+        summary.Children.Add(label);
+        var tools=Stack(Row(summary,rules,pause));
+        if(showPauses&&!Paused){
+            var times=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
+            foreach(var m in new[]{15,30,60})
+                times.Children.Add(Btn(m+Lang.Get(" мин"),()=>{showPauses=false;PauseFor(m);},false,soft));
+            tools.Children.Add(Gap(times,0,4,0,4));
         }
-        rows.Children.Add(Gap(row,0,4));
+        rows.Children.Add(Gap(Wrap(tools,panel,10,new Thickness(6,4,8,4)),0,12));
         if(searchText!=""){
             var clear=Btn("×  "+searchText,()=>{searchText="";Draw();},false,gold);
             clear.HorizontalAlignment=HorizontalAlignment.Left;rows.Children.Add(clear);

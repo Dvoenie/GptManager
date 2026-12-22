@@ -106,7 +106,7 @@ public partial class Manager:Window {
    var src=HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
    hot=RegisterHotKey(src.Handle,1,0x4003,0x47);
    keyWindow=src.Handle;RebindKeys();
-   PreviewKeyDown+=(s,e)=>{if(!editing&&e.Key==System.Windows.Input.Key.F&&System.Windows.Input.Keyboard.Modifiers==System.Windows.Input.ModifierKeys.Control){e.Handled=true;SearchProfiles();}};
+   PreviewKeyDown+=(s,e)=>{if(!editing&&e.Key==System.Windows.Input.Key.F&&System.Windows.Input.Keyboard.Modifiers==System.Windows.Input.ModifierKeys.Control){e.Handled=true;if(page==3)FocusSkills();else SearchProfiles();}};
    src.AddHook(Hook);StartTray();Draw();StartMonitor();
   };
   var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(15)};
@@ -123,7 +123,7 @@ public partial class Manager:Window {
   public Dialog(Manager owner,string title){
    Theme(this);Icon=owner.Icon;
    Resources["SelectionColor"]=owner.Resources["SelectionColor"];
-   Title=title;Owner=owner;WindowStartupLocation=WindowStartupLocation.CenterOwner;Width=520;SizeToContent=SizeToContent.Height;MaxHeight=SystemParameters.WorkArea.Height;Background=B(bg);FontFamily=owner.FontFamily;
+   Title=title;if(owner.IsLoaded)Owner=owner;WindowStartupLocation=WindowStartupLocation.CenterOwner;Width=520;SizeToContent=SizeToContent.Height;MaxHeight=SystemParameters.WorkArea.Height;Background=B(bg);FontFamily=owner.FontFamily;
    body.Margin=new Thickness(28);body.Children.Add(T(title,23,ink,true));Content=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
   }
   public TextBox Field(string label,string value){
@@ -208,7 +208,7 @@ public partial class Manager:Window {
  }
  static void Check(bool ok){if(!ok)throw new Exception("Test failed");}
  void Test(){
-  TestUpdates();TestFeatures();
+  TestUpdates();TestFeatures();TestSkills();TestTeam();
   TestPreferences();TestProjects();TestUsage();TestAppearance();TestLanguage();
   string t;Check(Quota.Parse("Использовано 32% сброс через 2 ч 15 мин",out t)=="68"&&Math.Abs((Quota.Read(t)-DateTime.Now).TotalMinutes-135)<1.1);
   Check(Quota.Parse("40% left resets 9:30 PM",out t)=="40"&&Quota.Read(t).Hour==21);
