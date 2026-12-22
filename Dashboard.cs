@@ -463,7 +463,17 @@ public partial class Manager {
         }
         section=0;
         page=3;Draw();Capture("skills",1060,670);Capture("skills-small",780,510);
-        skillSearch.Text="playwright";Check(skillResults.Children.Count==1);
+        CaptureElement(Gap(SkillCategoryGrid(key=>{}),16,16,16,16),"skill-categories",600,460);
+        ChangeSkillPage(1);Check(skillPage==1);ChangeSkillPage(0);
+        skillCategory="design";ChangeSkillPage(0);Check(FilteredSkills(skillCategory).All(x=>x.Category=="design"));
+        Capture("skills-design",780,510);
+        offlineSkills=true;skillCategory="";Draw();Check(FilteredSkills("").Count()==catalog.Length);
+        offlineSkills=false;
+        downloading=skillCatalog.Value.First();downloadProfile=skillProfile;skillTransfer=new System.Threading.CancellationTokenSource();
+        Draw();Capture("skills-downloading",780,510);
+        skillTransfer.Dispose();skillTransfer=null;downloading=null;downloadProfile=null;Draw();
+        skillCategory="";skillSearch.Text="supabase postgres";Check(skillResults.Children.Count==1);
+        skillSearch.Text="playwright";Check(skillResults.Children.Count>=1);
         var skillRow=(DockPanel)((Border)skillResults.Children[0]).Child;
         var install=skillRow.Children.OfType<Button>().Single(x=>x.ToolTip as string=="playwright");
         install.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

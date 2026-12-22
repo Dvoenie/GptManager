@@ -1,4 +1,10 @@
-﻿## What's new in version 3.7.0
+﻿## What's new in version 3.7.1
+
+- Browse 300 skills in 15 categories. Search by name, description or author and filter by offline availability or installation status.
+- Select Install to download a skill from GitHub and verify its files before adding it to the selected Codex profile. Nine built-in skills work offline.
+- You can cancel downloads. Installation preserves existing folders and does not run scripts.
+
+## What's new in version 3.7.0
 
 - Team brings multiple Codex profiles together in one project. Set a goal, collect proposals and edit the plan before starting.
 - Run independent tasks in parallel in separate Git working trees. A different participant reviews each commit. Changes require a fresh review.
